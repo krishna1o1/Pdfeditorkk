@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDFPro - Real PDF Editor</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- PDF.js core library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" 
+            onload="window.pdfJSLoaded = true" 
+            onerror="window.pdfJSError = true"></script>
+    <!-- PDF-lib for manipulation -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" 
+            onload="window.pdfLibLoaded = true" 
+            onerror="window.pdfLibError = true"></script>
+    <!-- JSZip for multiple file downloads -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" 
+            onload="window.jsZipLoaded = true" 
+            onerror="window.jsZipError = true"></script>
+    <!-- FileSaver for downloads -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js" 
+            onload="window.fileSaverLoaded = true" 
+            onerror="window.fileSaverError = true"></script>
+</head>
+<body>
+    <!-- Library Loading Screen -->
+    <div id="libraryLoader" class="library-loader">
+        <div class="loader-content">
+            <div class="loader-icon">📚</div>
+            <h2>Initializing PDF Libraries</h2>
+            <div class="loading-steps">
+                <div class="loading-step" id="step-pdfjs">
+                    <div class="step-icon">⏳</div>
+                    <span>Loading PDF.js renderer...</span>
+                </div>
+                <div class="loading-step" id="step-pdflib">
+                    <div class="step-icon">⏳</div>
+                    <span>Setting up PDF manipulation tools...</span>
+                </div>
+                <div class="loading-step" id="step-jszip">
+                    <div class="step-icon">⏳</div>
+                    <span>Configuring file handlers...</span>
+                </div>
+                <div class="loading-step" id="step-filesaver">
+                    <div class="step-icon">⏳</div>
+                    <span>Preparing download system...</span>
+                </div>
+                <div class="loading-step" id="step-complete">
+                    <div class="step-icon">⏳</div>
+                    <span>Finalizing initialization...</span>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="libraryProgress"></div>
+            </div>
+            <div class="loading-message" id="loadingMessage">Please wait...</div>
+            <div class="error-panel hidden" id="errorPanel">
+                <div class="error-icon">❌</div>
+                <h3>Library Loading Failed</h3>
+                <p id="errorMessage">Some required libraries failed to load.</p>
+                <button class="btn btn--primary" id="retryBtn">Retry Loading</button>
+                <button class="btn btn--outline" id="continueBtn">Continue Anyway</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" class="app-container hidden">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <h1>PDFPro</h1>
+                <span class="version">Real PDF Editor</span>
+                <span class="library-status" id="libraryStatus">
+                    <span class="status-icon">✅</span>
+                    Libraries Ready
+                </span>
+            </div>
+            <div class="header-right">
+                <button class="btn btn--secondary btn--sm" id="helpBtn">❓ Help</button>
+                <button class="btn btn--primary btn--sm" id="uploadBtn">📄 Upload PDF</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-container">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h4>Files</h4>
+                    <div class="file-list" id="fileList">
+                        <div class="no-files">
+                            <p>No PDF files loaded</p>
+                            <button class="btn btn--outline btn--sm" id="uploadBtn2">Upload Files</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h4>Tools</h4>
+                    <div class="tool-grid">
+                        <button class="tool-btn" id="splitBtn" title="Split PDF" data-requires="pdfjs,pdflib">
+                            <span class="tool-icon">✂️</span>
+                            <span class="tool-name">Split</span>
+                        </button>
+                        <button class="tool-btn" id="mergeBtn" title="Merge PDFs" data-requires="pdflib">
+                            <span class="tool-icon">🔗</span>
+                            <span class="tool-name">Merge</span>
+                        </button>
+                        <button class="tool-btn" id="rotateBtn" title="Rotate Pages" data-requires="pdflib">
+                            <span class="tool-icon">🔄</span>
+                            <span class="tool-name">Rotate</span>
+                        </button>
+                        <button class="tool-btn" id="extractBtn" title="Extract Pages" data-requires="pdfjs,pdflib">
+                            <span class="tool-icon">📄</span>
+                            <span class="tool-name">Extract</span>
+                        </button>
+                        <button class="tool-btn" id="compressBtn" title="Compress PDF" data-requires="pdflib">
+                            <span class="tool-icon">🗜️</span>
+                            <span class="tool-name">Compress</span>
+                        </button>
+                        <button class="tool-btn" id="watermarkBtn" title="Add Watermark" data-requires="pdflib">
+                            <span class="tool-icon">🏷️</span>
+                            <span class="tool-name">Watermark</span>
+                        </button>
+                        <button class="tool-btn" id="passwordBtn" title="Password Protect" data-requires="pdflib">
+                            <span class="tool-icon">🔐</span>
+                            <span class="tool-name">Password</span>
+                        </button>
+                        <button class="tool-btn" id="textBtn" title="Extract Text" data-requires="pdfjs">
+                            <span class="tool-icon">📝</span>
+                            <span class="tool-name">Text</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h4>Page Thumbnails</h4>
+                    <div class="thumbnail-container" id="thumbnailContainer">
+                        <div class="no-thumbnails">
+                            <p>Select a PDF to see page thumbnails</p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- PDF Viewer -->
+            <main class="pdf-viewer">
+                <div class="viewer-toolbar">
+                    <div class="toolbar-group">
+                        <button class="btn btn--outline btn--sm" id="zoomOutBtn">🔍-</button>
+                        <span class="zoom-level" id="zoomLevel">100%</span>
+                        <button class="btn btn--outline btn--sm" id="zoomInBtn">🔍+</button>
+                        <button class="btn btn--outline btn--sm" id="fitPageBtn">Fit Page</button>
+                        <button class="btn btn--outline btn--sm" id="fitWidthBtn">Fit Width</button>
+                    </div>
+                    
+                    <div class="toolbar-group">
+                        <button class="btn btn--outline btn--sm" id="prevPageBtn">◀</button>
+                        <input type="number" id="pageInput" class="page-input" value="1" min="1">
+                        <span>of <span id="totalPages">0</span></span>
+                        <button class="btn btn--outline btn--sm" id="nextPageBtn">▶</button>
+                    </div>
+
+                    <div class="toolbar-group">
+                        <button class="btn btn--outline btn--sm" id="downloadBtn">💾 Download</button>
+                    </div>
+                </div>
+
+                <div class="viewer-content">
+                    <div class="pdf-canvas-container" id="pdfCanvasContainer">
+                        <div class="welcome-message">
+                            <div class="welcome-icon">📄</div>
+                            <h3>Welcome to PDFPro</h3>
+                            <p>Upload a PDF file to get started with real PDF editing and manipulation</p>
+                            <button class="btn btn--primary" id="uploadBtn3">Upload PDF Files</button>
+                            <div class="library-info">
+                                <p><strong>Libraries Status:</strong></p>
+                                <ul id="libraryStatusList">
+                                    <li>PDF.js: <span id="pdfjsStatus">Loading...</span></li>
+                                    <li>PDF-lib: <span id="pdflibStatus">Loading...</span></li>
+                                    <li>JSZip: <span id="jszipStatus">Loading...</span></li>
+                                    <li>FileSaver: <span id="filesaverStatus">Loading...</span></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Properties Panel -->
+            <aside class="properties-panel">
+                <div class="panel-header">
+                    <h4>Document Info</h4>
+                </div>
+                <div class="document-info" id="documentInfo">
+                    <div class="info-item">
+                        <label>File Name:</label>
+                        <span id="fileName">-</span>
+                    </div>
+                    <div class="info-item">
+                        <label>File Size:</label>
+                        <span id="fileSize">-</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Pages:</label>
+                        <span id="pageCount">-</span>
+                    </div>
+                    <div class="info-item">
+                        <label>PDF Version:</label>
+                        <span id="pdfVersion">-</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Created:</label>
+                        <span id="creationDate">-</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Modified:</label>
+                        <span id="modificationDate">-</span>
+                    </div>
+                </div>
+
+                <div class="panel-header">
+                    <h4>Operations</h4>
+                </div>
+                <div class="operation-log" id="operationLog">
+                    <div class="no-operations">
+                        <p>No operations performed yet</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- File Upload Modal -->
+        <div id="uploadModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Upload PDF Files</h3>
+                    <button class="btn-close" id="closeUploadModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">📁</div>
+                        <h4>Drag and drop PDF files here</h4>
+                        <p>or</p>
+                        <button class="btn btn--primary" id="selectFilesBtn">Select Files</button>
+                        <input type="file" id="fileInput" multiple accept=".pdf" style="display: none;">
+                        <p class="upload-hint">Supports multiple PDF files up to 50MB each</p>
+                    </div>
+                    <div class="upload-progress hidden" id="uploadProgress">
+                        <div class="progress-item" id="progressTemplate" style="display: none;">
+                            <div class="progress-info">
+                                <span class="file-name"></span>
+                                <span class="file-status"></span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tool Modals -->
+        <div id="toolModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="toolModalTitle">Tool</h3>
+                    <button class="btn-close" id="closeToolModal">&times;</button>
+                </div>
+                <div class="modal-body" id="toolModalBody">
+                    <!-- Dynamic tool content -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Processing Modal -->
+        <div id="processingModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="processing-content">
+                    <div class="spinner"></div>
+                    <h3 id="processingTitle">Processing...</h3>
+                    <p id="processingDescription">Please wait while we process your PDF.</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="processingProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
